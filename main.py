@@ -71,6 +71,25 @@ class FormAuditor(HTMLParser):
                 }
             )
 
+        if tag == "input" and attributes.get("type", "").lower() in {
+            "button",
+            "reset",
+            "submit",
+        }:
+            input_type = attributes.get("type", "").lower()
+            self.buttons.append(
+                {
+                    "line": line,
+                    "aria_label": attributes.get("aria-label", "").strip(),
+                    "aria_labelledby": attributes.get(
+                        "aria-labelledby", ""
+                    ).split(),
+                    "text": [attributes.get("value", "").strip()],
+                    "default_name": input_type in {"reset", "submit"}
+                    and not attributes.get("value", "").strip(),
+                }
+            )
+
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
         if tag == "label" and self.label_depth:
@@ -159,6 +178,7 @@ class FormAuditor(HTMLParser):
                 button["aria_label"]
                 or " ".join(button["text"]).strip()
                 or (labelled_by and not missing_refs)
+                or button.get("default_name")
             )
             if not has_name:
                 issues.append(
